@@ -1,0 +1,354 @@
+{
+  "entities": {
+    "RepairTicket": {
+      "title": "RepairTicket",
+      "description": "Private full mobile repair job record containing customer PII and repair workflow details. Accessible only to the booking owner and shop admins.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_-]{4,24}$",
+          "description": "Unique human-readable repair job ID such as PF-104281."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the customer or admin who created the ticket."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Full name of the customer."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 15,
+          "pattern": "^[0-9+\\-\\s]{7,15}$",
+          "description": "Primary contact phone number."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional customer email address."
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["shop", "home"],
+          "description": "Whether the customer visits the shop or requests doorstep home service."
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 260,
+          "description": "Home service street address and landmark (empty string for walk-in shop orders)."
+        },
+        "pincode": {
+          "type": "string",
+          "maxLength": 10,
+          "description": "Postal pincode for home service visits."
+        },
+        "preferredSlot": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Preferred date and time window for home service or shop drop-off."
+        },
+        "deviceBrand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Phone manufacturer such as Samsung, Apple, OnePlus, Xiaomi, Vivo, Realme."
+        },
+        "deviceModel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Exact phone model name."
+        },
+        "imeiLast4": {
+          "type": "string",
+          "maxLength": 16,
+          "description": "Optional IMEI or last 4 digits for device verification."
+        },
+        "issueCategory": {
+          "type": "string",
+          "enum": [
+            "Screen Replacement",
+            "Battery Issue",
+            "Charging Port",
+            "Speaker / Mic",
+            "Water Damage",
+            "Software / OS",
+            "Camera Repair",
+            "Other"
+          ],
+          "description": "Primary category of mobile issue."
+        },
+        "issueDetails": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 500,
+          "description": "Customer or technician description of the defect."
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "booked",
+            "picked_up",
+            "diagnosing",
+            "repairing",
+            "ready",
+            "delivered",
+            "cancelled"
+          ],
+          "description": "Current stage in the repair workflow."
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Latest customer-visible update note."
+        },
+        "internalNotes": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Private technician bench notes visible only to shop admins and the ticket owner."
+        },
+        "technicianName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Assigned technician name."
+        },
+        "estimatedCost": {
+          "type": "number",
+          "description": "Estimated repair cost in INR."
+        },
+        "finalCost": {
+          "type": "number",
+          "description": "Final billed cost in INR."
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "paid"],
+          "description": "Whether the repair bill has been settled."
+        },
+        "warrantyDays": {
+          "type": "number",
+          "description": "Warranty period in days after delivery."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ticket was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the ticket was last modified."
+        }
+      },
+      "required": [
+        "jobId",
+        "ownerUid",
+        "customerName",
+        "phone",
+        "email",
+        "serviceType",
+        "address",
+        "pincode",
+        "preferredSlot",
+        "deviceBrand",
+        "deviceModel",
+        "imeiLast4",
+        "issueCategory",
+        "issueDetails",
+        "status",
+        "statusNote",
+        "internalNotes",
+        "technicianName",
+        "estimatedCost",
+        "finalCost",
+        "paymentStatus",
+        "warrantyDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TicketTracking": {
+      "title": "TicketTracking",
+      "description": "PII-free public tracking mirror keyed by exact jobId. Customers can fetch a single ticket by exact jobId without exposing phone, email, or home address. List queries are forbidden.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[A-Z0-9_-]{4,24}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deviceLabel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 105
+        },
+        "issueCategory": {
+          "type": "string",
+          "enum": [
+            "Screen Replacement",
+            "Battery Issue",
+            "Charging Port",
+            "Speaker / Mic",
+            "Water Damage",
+            "Software / OS",
+            "Camera Repair",
+            "Other"
+          ]
+        },
+        "serviceType": {
+          "type": "string",
+          "enum": ["shop", "home"]
+        },
+        "preferredSlot": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "booked",
+            "picked_up",
+            "diagnosing",
+            "repairing",
+            "ready",
+            "delivered",
+            "cancelled"
+          ]
+        },
+        "statusNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "technicianFirstName": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "estimatedCost": {
+          "type": "number"
+        },
+        "finalCost": {
+          "type": "number"
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["unpaid", "paid"]
+        },
+        "warrantyDays": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "jobId",
+        "ownerUid",
+        "deviceLabel",
+        "issueCategory",
+        "serviceType",
+        "preferredSlot",
+        "status",
+        "statusNote",
+        "technicianFirstName",
+        "estimatedCost",
+        "finalCost",
+        "paymentStatus",
+        "warrantyDays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Server-managed shop administrator registry. Read-only for authenticated self-check and admins.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 60
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/repair_tickets/{jobId}": {
+      "schema": { "$ref": "#/entities/RepairTicket" },
+      "description": "Full repair job tickets including customer PII. Restricted to owner and shop admins."
+    },
+    "/ticket_tracking/{jobId}": {
+      "schema": { "$ref": "#/entities/TicketTracking" },
+      "description": "Publicly readable (exact get only, no list) PII-free tracking summary synced atomically with repair_tickets."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents restricted to the owner and admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Shop administrator role registry; client writes are denied."
+    }
+  }
+}

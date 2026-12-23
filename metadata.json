@@ -1,0 +1,6 @@
+{
+  "name": "PhoneFix Care",
+  "description": "Mobile repairing shop management app with customer details, live repair status tracking, and doorstep home service booking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

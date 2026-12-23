@@ -1,0 +1,335 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Primitives ----------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidJobId(id) {
+      return id is string && id.size() >= 4 && id.size() <= 24 && id.matches('^[A-Z0-9_-]{4,24}$');
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email in ['amitkumaramit.kumar1793@gmail.com', 'reyansh12725@gmail.com'] ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidIssueCategory(cat) {
+      return cat in [
+        'Screen Replacement',
+        'Battery Issue',
+        'Charging Port',
+        'Speaker / Mic',
+        'Water Damage',
+        'Software / OS',
+        'Camera Repair',
+        'Other'
+      ];
+    }
+
+    function isValidStatus(status) {
+      return status in [
+        'booked',
+        'picked_up',
+        'diagnosing',
+        'repairing',
+        'ready',
+        'delivered',
+        'cancelled'
+      ];
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() <= 120 && (
+        email == '' || email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$')
+      );
+    }
+
+    function isValidPincode(pin) {
+      return pin is string && pin.size() <= 10 && (
+        pin == '' || pin.matches('^[0-9\\s\\-]{3,10}$')
+      );
+    }
+
+    function isValidImei(imei) {
+      return imei is string && imei.size() <= 16 && (
+        imei == '' || imei.matches('^[0-9]{1,16}$')
+      );
+    }
+
+    function isValidRepairTicket(data, jobId) {
+      return data.keys().hasAll([
+          'jobId', 'ownerUid', 'customerName', 'phone', 'email',
+          'serviceType', 'address', 'pincode', 'preferredSlot',
+          'deviceBrand', 'deviceModel', 'imeiLast4', 'issueCategory',
+          'issueDetails', 'status', 'statusNote', 'internalNotes',
+          'technicianName', 'estimatedCost', 'finalCost',
+          'paymentStatus', 'warrantyDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'jobId', 'ownerUid', 'customerName', 'phone', 'email',
+          'serviceType', 'address', 'pincode', 'preferredSlot',
+          'deviceBrand', 'deviceModel', 'imeiLast4', 'issueCategory',
+          'issueDetails', 'status', 'statusNote', 'internalNotes',
+          'technicianName', 'estimatedCost', 'finalCost',
+          'paymentStatus', 'warrantyDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.jobId is string && data.jobId == jobId && isValidJobId(data.jobId) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 15 && data.phone.matches('^[0-9+\\-\\s]{7,15}$') &&
+        isValidEmail(data.email) &&
+        data.serviceType in ['shop', 'home'] &&
+        data.address is string && data.address.size() <= 260 &&
+        isValidPincode(data.pincode) &&
+        data.preferredSlot is string && data.preferredSlot.size() <= 60 &&
+        data.deviceBrand is string && data.deviceBrand.size() >= 1 && data.deviceBrand.size() <= 40 &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 60 &&
+        isValidImei(data.imeiLast4) &&
+        data.issueCategory is string && isValidIssueCategory(data.issueCategory) &&
+        data.issueDetails is string && data.issueDetails.size() >= 3 && data.issueDetails.size() <= 500 &&
+        data.status is string && isValidStatus(data.status) &&
+        data.statusNote is string && data.statusNote.size() <= 300 &&
+        data.internalNotes is string && data.internalNotes.size() <= 400 &&
+        data.technicianName is string && data.technicianName.size() <= 60 &&
+        data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 500000 &&
+        data.finalCost is number && data.finalCost >= 0 && data.finalCost <= 500000 &&
+        data.paymentStatus in ['unpaid', 'paid'] &&
+        data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 730 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTicketTracking(data, jobId) {
+      return data.keys().hasAll([
+          'jobId', 'ownerUid', 'deviceLabel', 'issueCategory',
+          'serviceType', 'preferredSlot', 'status', 'statusNote',
+          'technicianFirstName', 'estimatedCost', 'finalCost',
+          'paymentStatus', 'warrantyDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'jobId', 'ownerUid', 'deviceLabel', 'issueCategory',
+          'serviceType', 'preferredSlot', 'status', 'statusNote',
+          'technicianFirstName', 'estimatedCost', 'finalCost',
+          'paymentStatus', 'warrantyDays', 'createdAt', 'updatedAt'
+        ]) &&
+        data.jobId is string && data.jobId == jobId && isValidJobId(data.jobId) &&
+        data.ownerUid is string && isValidId(data.ownerUid) &&
+        data.deviceLabel is string && data.deviceLabel.size() >= 2 && data.deviceLabel.size() <= 105 &&
+        data.issueCategory is string && isValidIssueCategory(data.issueCategory) &&
+        data.serviceType in ['shop', 'home'] &&
+        data.preferredSlot is string && data.preferredSlot.size() <= 60 &&
+        data.status is string && isValidStatus(data.status) &&
+        data.statusNote is string && data.statusNote.size() <= 300 &&
+        data.technicianFirstName is string && data.technicianFirstName.size() <= 40 &&
+        data.estimatedCost is number && data.estimatedCost >= 0 && data.estimatedCost <= 500000 &&
+        data.finalCost is number && data.finalCost >= 0 && data.finalCost <= 500000 &&
+        data.paymentStatus in ['unpaid', 'paid'] &&
+        data.warrantyDays is number && data.warrantyDays >= 0 && data.warrantyDays <= 730 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        data.uid is string && data.uid == userId && isValidId(data.uid) &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidEmail(data.email) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isHomeAddressValidIfRequired(data) {
+      return data.serviceType == 'shop' || data.address.size() >= 5;
+    }
+
+    function isTrackingSyncedWithTicket(ticket, tracking) {
+      return tracking.ownerUid == ticket.ownerUid &&
+        tracking.issueCategory == ticket.issueCategory &&
+        tracking.serviceType == ticket.serviceType &&
+        tracking.status == ticket.status &&
+        tracking.estimatedCost == ticket.estimatedCost &&
+        tracking.finalCost == ticket.finalCost &&
+        tracking.paymentStatus == ticket.paymentStatus &&
+        tracking.warrantyDays == ticket.warrantyDays &&
+        tracking.updatedAt == ticket.updatedAt;
+    }
+
+    // ---------- Admin Role Registry ----------
+    match /admins/{adminUid} {
+      allow get: if isVerified() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // ---------- User Profiles (PII isolated) ----------
+    match /users/{userId} {
+      allow get: if isVerified() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified() &&
+        isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming(), userId) &&
+        (incoming().email == '' || incoming().email == request.auth.token.email) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerified() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        request.auth.uid == userId &&
+        incoming().uid == existing().uid &&
+        (incoming().email == '' || incoming().email == request.auth.token.email) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Private Repair Tickets (Owner + Admin Only) ----------
+    match /repair_tickets/{jobId} {
+      allow get: if isVerified() && isValidJobId(jobId) && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerified() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      allow create: if isVerified() &&
+        isValidJobId(jobId) &&
+        isValidRepairTicket(incoming(), jobId) &&
+        isHomeAddressValidIfRequired(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/ticket_tracking/$(jobId)) &&
+        isTrackingSyncedWithTicket(
+          incoming(),
+          getAfter(/databases/$(database)/documents/ticket_tracking/$(jobId)).data
+        ) &&
+        (
+          isAdmin() || (
+            incoming().status == 'booked' &&
+            incoming().paymentStatus == 'unpaid' &&
+            incoming().finalCost == 0 &&
+            incoming().internalNotes == '' &&
+            incoming().technicianName == '' &&
+            incoming().estimatedCost == 0 &&
+            incoming().warrantyDays == 90
+          )
+        );
+
+      allow update: if isVerified() &&
+        isValidJobId(jobId) &&
+        isValidRepairTicket(incoming(), jobId) &&
+        isHomeAddressValidIfRequired(incoming()) &&
+        incoming().jobId == existing().jobId &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/ticket_tracking/$(jobId)) &&
+        isTrackingSyncedWithTicket(
+          incoming(),
+          getAfter(/databases/$(database)/documents/ticket_tracking/$(jobId)).data
+        ) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'customerName', 'phone', 'email', 'serviceType', 'address', 'pincode',
+              'preferredSlot', 'deviceBrand', 'deviceModel', 'imeiLast4',
+              'issueCategory', 'issueDetails', 'status', 'statusNote',
+              'internalNotes', 'technicianName', 'estimatedCost', 'finalCost',
+              'paymentStatus', 'warrantyDays', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'booked' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidJobId(jobId);
+    }
+
+    // ---------- Public PII-Free Tracking Mirror (Exact GET Only) ----------
+    match /ticket_tracking/{jobId} {
+      allow get: if isValidJobId(jobId);
+      allow list: if false;
+
+      allow create: if isVerified() &&
+        isValidJobId(jobId) &&
+        isValidTicketTracking(incoming(), jobId) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/repair_tickets/$(jobId)) &&
+        isTrackingSyncedWithTicket(
+          getAfter(/databases/$(database)/documents/repair_tickets/$(jobId)).data,
+          incoming()
+        ) &&
+        (
+          isAdmin() || (
+            incoming().status == 'booked' &&
+            incoming().paymentStatus == 'unpaid' &&
+            incoming().finalCost == 0 &&
+            incoming().estimatedCost == 0 &&
+            incoming().technicianFirstName == ''
+          )
+        );
+
+      allow update: if isVerified() &&
+        isValidJobId(jobId) &&
+        isValidTicketTracking(incoming(), jobId) &&
+        incoming().jobId == existing().jobId &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/repair_tickets/$(jobId)) &&
+        isTrackingSyncedWithTicket(
+          getAfter(/databases/$(database)/documents/repair_tickets/$(jobId)).data,
+          incoming()
+        ) &&
+        (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'deviceLabel', 'issueCategory', 'serviceType', 'preferredSlot',
+              'status', 'statusNote', 'technicianFirstName',
+              'estimatedCost', 'finalCost', 'paymentStatus', 'warrantyDays', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            existing().status == 'booked' &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'statusNote', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidJobId(jobId);
+    }
+  }
+}
